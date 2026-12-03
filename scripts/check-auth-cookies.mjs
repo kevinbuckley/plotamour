@@ -6,7 +6,13 @@ const response = await fetch(`${origin}/api/auth/sign-in/social`, {
   headers: { Origin: origin, "Content-Type": "application/json" },
   body: JSON.stringify({ provider: "google", callbackURL: "/auth/callback?next=%2Fprojects" }),
 });
-if (!response.ok) throw new Error(`Sign-in proxy returned HTTP ${response.status}`);
+if (!response.ok) {
+  const body = await response.json().catch(() => null);
+  const detail = body?.code === "INVALID_ORIGIN"
+    ? `: add ${origin} to the production Neon Auth branch's trusted domains`
+    : "";
+  throw new Error(`Sign-in proxy returned HTTP ${response.status}${detail}`);
+}
 const challenges = response.headers.getSetCookie().filter((cookie) =>
   /^__Secure-neon-auth\.session_chall(?:enge|ange)=/.test(cookie));
 if (!challenges.length) throw new Error("Sign-in proxy did not set an OAuth challenge cookie");
