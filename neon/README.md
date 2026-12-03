@@ -15,3 +15,21 @@ python3 scripts/test-scene-ordering.py
 ```
 
 They start a disposable PostgreSQL cluster using `initdb`, `pg_ctl`, and `psql` from PATH and stop it after the tests. They cover RLS writes, actor spoofing, membership validation, stale requests, concurrent reorders/creation, and append placement on restore/move.
+
+## Production Google sign-in
+
+On the production branch selected by `NEON_AUTH_BASE_URL`, open **Auth → Configuration → Domains** and keep both application origins in the trusted domains list:
+
+- `https://plotamour.com`
+- `https://www.plotamour.com`
+
+Neon checks the request's `Origin` as well as OAuth redirect destinations. Missing entries reject sign-in with HTTP 403 and `INVALID_ORIGIN` before Google opens. See [Neon's domain configuration guide](https://neon.com/docs/auth/guides/configure-domains).
+
+Check each live origin without credentials:
+
+```sh
+node scripts/check-auth-cookies.mjs https://plotamour.com
+node scripts/check-auth-cookies.mjs https://www.plotamour.com
+```
+
+Both probes must pass. They check that sign-in can start and that the OAuth challenge cookies preserve `Secure`, `HttpOnly`, and `SameSite=Lax`. Also complete a Google sign-in in the browser and verify it reaches `/projects`; the probes do not exchange a Google account's authorization code.
